@@ -1,0 +1,109 @@
+{% extends 'mask_detection/base.html' %}
+
+{% block title %}Home - Face Mask Detection{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero-text {
+        text-align: center;
+        margin-bottom: 3rem;
+        z-index: 2;
+    }
+
+    p {
+        font-size: 1.2rem;
+        opacity: 0.8;
+    }
+
+    .controls {
+        display: flex;
+        gap: 2rem;
+        z-index: 2;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    /* 3D Decorative Floating Elements */
+    .shape {
+        position: absolute;
+        background: var(--bg-color);
+        border-radius: 50%;
+        box-shadow: 20px 20px 60px var(--shadow), -20px -20px 60px var(--highlight);
+        z-index: 1;
+        animation: float 8s ease-in-out infinite;
+    }
+
+    .shape-1 {
+        width: 300px;
+        height: 300px;
+        top: 10%;
+        left: 5%;
+    }
+
+    .shape-2 {
+        width: 200px;
+        height: 200px;
+        bottom: 20%;
+        right: 5%;
+        animation-delay: 2s;
+    }
+
+    .shape-3 {
+        width: 100px;
+        height: 100px;
+        top: 20%;
+        right: 20%;
+        animation-delay: 4s;
+    }
+
+    @keyframes float {
+        0% {
+            transform: translateY(0px) rotate(0deg);
+        }
+
+        50% {
+            transform: translateY(-30px) rotate(5deg);
+        }
+
+        100% {
+            transform: translateY(0px) rotate(0deg);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .shape {
+            opacity: 0.5;
+            /* Reduce distraction on mobile */
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- 3D Background Elements -->
+<div class="shape shape-1"></div>
+<div class="shape shape-2"></div>
+<div class="shape shape-3"></div>
+
+<div class="hero-text">
+    <h1>Face Mask Detection</h1>
+    <p>Advanced real-time face mask monitoring system using ML.</p>
+</div>
+
+<div class="controls">
+    <a href="{% url 'live_camera' %}" class="btn">
+        <svg class="icon" viewBox="0 0 24 24">
+            <path
+                d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z" />
+        </svg>
+        Live Camera
+    </a>
+    <a href="{% url 'take_picture' %}" class="btn">
+        <svg class="icon" viewBox="0 0 24 24">
+            <path
+                d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z" />
+        </svg>
+        Take Picture
+    </a>
+</div>
+{% endblock %}

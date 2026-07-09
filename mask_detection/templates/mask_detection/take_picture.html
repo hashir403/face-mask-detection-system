@@ -1,0 +1,307 @@
+{% extends 'mask_detection/base.html' %}
+
+{% block title %}Take Picture - Face Mask Detection{% endblock %}
+
+{% block extra_css %}
+<style>
+    .options-container {
+        display: flex;
+        gap: 2rem;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-bottom: 2rem;
+    }
+    
+    .option-card {
+        background: var(--bg-color);
+        padding: 20px;
+        border-radius: 15px;
+        width: 300px;
+        text-align: center;
+        cursor: pointer;
+        transition: transform 0.3s;
+    }
+    
+    .option-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .option-card.active {
+        border: 2px solid var(--primary-color);
+    }
+    
+    .upload-area {
+        border: 2px dashed var(--border-color);
+        border-radius: 15px;
+        padding: 40px;
+        text-align: center;
+        margin: 20px auto;
+        max-width: 500px;
+        cursor: pointer;
+    }
+    
+    .upload-area:hover {
+        border-color: var(--primary-color);
+    }
+    
+    #webcam-preview {
+        max-width: 500px;
+        width: 100%;
+        border-radius: 15px;
+        margin: 20px auto;
+        display: none;
+    }
+    
+    .result-container {
+        margin-top: 30px;
+        padding: 20px;
+        background: var(--bg-color);
+        border-radius: 15px;
+        display: none;
+    }
+    
+    .result-image {
+        max-width: 400px;
+        width: 100%;
+        border-radius: 10px;
+    }
+    
+    .result-details {
+        margin-top: 20px;
+    }
+    
+    .result-item {
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 10px;
+        background: rgba(255,255,255,0.05);
+    }
+    
+    .mask-text {
+        color: #4CAF50;
+    }
+    
+    .nomask-text {
+        color: #f44336;
+    }
+    
+    .btn-capture {
+        margin: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 style="text-align: center;">Face Mask Detection</h1>
+<p style="text-align: center;">Choose an option to detect face mask</p>
+
+<div class="options-container">
+    <div class="option-card" id="upload-option" onclick="selectOption('upload')">
+        <h3>📁 Upload Image</h3>
+        <p>Upload an image file from your computer</p>
+    </div>
+    <div class="option-card" id="webcam-option" onclick="selectOption('webcam')">
+        <h3>📸 Webcam Capture</h3>
+        <p>Take a photo using your webcam</p>
+    </div>
+</div>
+
+<!-- Upload Image Section -->
+<div id="upload-section" style="display: none;">
+    <div class="upload-area" onclick="document.getElementById('image-input').click()">
+        <p>Click here to upload an image</p>
+        <p style="font-size: 0.9rem; opacity: 0.7;">Supported formats: JPG, PNG, JPEG</p>
+        <input type="file" id="image-input" accept="image/*" style="display: none;">
+    </div>
+    <div style="text-align: center;">
+        <img id="preview-image" style="max-width: 400px; display: none; border-radius: 15px;">
+    </div>
+</div>
+
+<!-- Webcam Section -->
+<div id="webcam-section" style="display: none;">
+    <div style="text-align: center;">
+        <video id="webcam-video" autoplay playsinline style="max-width: 500px; border-radius: 15px;"></video>
+        <br>
+        <button class="btn" id="capture-btn" onclick="capturePhoto()">Capture Photo</button>
+        <canvas id="canvas" style="display: none;"></canvas>
+    </div>
+</div>
+
+<!-- Results Section -->
+<div id="results" class="result-container">
+    <h3>Detection Results</h3>
+    <div style="text-align: center;">
+        <img id="result-image" class="result-image">
+    </div>
+    <div id="result-details" class="result-details"></div>
+</div>
+
+<script>
+    let currentOption = null;
+    let webcamStream = null;
+    
+    function selectOption(option) {
+        currentOption = option;
+        
+        // Update active state
+        document.getElementById('upload-option').classList.remove('active');
+        document.getElementById('webcam-option').classList.remove('active');
+        document.getElementById(`${option}-option`).classList.add('active');
+        
+        // Hide sections
+        document.getElementById('upload-section').style.display = 'none';
+        document.getElementById('webcam-section').style.display = 'none';
+        
+        // Show selected section
+        document.getElementById(`${option}-section`).style.display = 'block';
+        
+        // Initialize webcam if selected
+        if (option === 'webcam') {
+            startWebcam();
+        } else {
+            stopWebcam();
+        }
+    }
+    
+    function startWebcam() {
+        const video = document.getElementById('webcam-video');
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => {
+                webcamStream = stream;
+                video.srcObject = stream;
+            })
+            .catch(err => {
+                console.error('Webcam error:', err);
+                alert('Could not access webcam. Please check permissions.');
+            });
+    }
+    
+    function stopWebcam() {
+        if (webcamStream) {
+            webcamStream.getTracks().forEach(track => track.stop());
+            webcamStream = null;
+        }
+    }
+    
+    function capturePhoto() {
+        const video = document.getElementById('webcam-video');
+        const canvas = document.getElementById('canvas');
+        const context = canvas.getContext('2d');
+        
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        const imageData = canvas.toDataURL('image/jpeg', 0.8);
+        
+        // Send to server
+        fetch('/detect_webcam_capture/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: `image_data=${encodeURIComponent(imageData)}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayResults(data.image, data.results);
+            } else {
+                alert('Detection failed: ' + (data.error || 'Unknown error'));
+            }
+        })
+        .catch(err => {
+            console.error('Error:', err);
+            alert('An error occurred during detection');
+        });
+    }
+    
+    // Handle image upload
+    document.getElementById('image-input').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const formData = new FormData();
+            formData.append('image', file);
+            
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                document.getElementById('preview-image').style.display = 'block';
+                document.getElementById('preview-image').src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+            
+            // Send to server
+            fetch('/detect_uploaded_image/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displayResults(data.image, data.results);
+                } else {
+                    alert('Detection failed: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                alert('An error occurred during detection');
+            });
+        }
+    });
+    
+    function displayResults(imageBase64, results) {
+    const resultsDiv = document.getElementById('results');
+    const resultImage = document.getElementById('result-image');
+    const resultDetails = document.getElementById('result-details');
+    
+    resultImage.src = `data:image/jpeg;base64,${imageBase64}`;
+    
+    if (!results || results.length === 0) {
+        resultDetails.innerHTML = '<h4>No faces detected in the image!</h4><p>Please make sure the image contains a clear face.</p>';
+    } else {
+        resultDetails.innerHTML = '<h4>Detected Faces:</h4>';
+        results.forEach((result, index) => {
+            const confidencePercent = (result.confidence * 100).toFixed(1);
+            const colorClass = result.label === 'Mask' ? 'mask-text' : 'nomask-text';
+            resultDetails.innerHTML += `
+                <div class="result-item">
+                    <strong>Face ${index + 1}:</strong> 
+                    <span class="${colorClass}">${result.label}</span> 
+                    (Confidence: ${confidencePercent}%)
+                </div>
+            `;
+        });
+    }
+    
+    resultsDiv.style.display = 'block';
+    resultsDiv.scrollIntoView({ behavior: 'smooth' });
+}
+    
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    // Clean up on page unload
+    window.addEventListener('beforeunload', function() {
+        stopWebcam();
+    });
+</script>
+{% endblock %}

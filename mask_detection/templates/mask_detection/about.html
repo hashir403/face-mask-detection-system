@@ -1,0 +1,36 @@
+{% extends 'mask_detection/base.html' %}
+
+{% block title %}About - Face Mask Detection{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; z-index: 2;">
+    <h1>About Us</h1>
+    <p style="font-size: 1.1rem; line-height: 1.6; text-align: justify;">
+        The Face Mask Detection System is a web-based application developed to automatically identify whether a person
+        is wearing a face mask or not using image processing and deep learning techniques.
+    </p>
+    <p style="font-size: 1.1rem; line-height: 1.6;">
+        This application allows users to upload images or use a live camera feed to perform real-time face mask
+        detection. Once an image or video frame is received, the system processes the input to detect human faces and
+        then classifies each detected face as “Mask” or “No Mask” using a trained Convolutional Neural Network model.
+        The detection results are displayed instantly to the user through a simple and user-friendly web
+        interface.
+    </p>
+    <p style="font-size: 1.1rem; line-height: 1.6;">
+        The system is implemented using the Django web framework, which provides a secure and scalable platform for
+        handling user requests, managing application logic, and storing detection results. Image processing and mask
+        classification are performed using computer vision and machine learning libraries to ensure accurate and
+        efficient detection.
+    </p>
+    <p style="font-size: 1.1rem; line-height: 1.6;">
+        The primary goal of this project is to demonstrate the practical application of artificial intelligence in
+        real-world scenarios by integrating web technologies with machine learning models. The system emphasizes ease of
+        use, modular design, and extensibility, allowing future enhancements such as improved models, performance
+        optimization, or deployment in larger environments.
+    </p>
+    <p style="font-size: 1.1rem; line-height: 1.6;">
+        Overall, the Face Mask Detection System showcases how modern web applications can effectively combine deep
+        learning and computer vision techniques to address real-world challenges in a reliable and accessible manner.
+    </p>
+</div>
+{% endblock %}

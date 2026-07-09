@@ -1,0 +1,108 @@
+{% extends 'mask_detection/base.html' %}
+
+{% block title %}Live Camera - Face Mask Detection{% endblock %}
+
+{% block extra_css %}
+<style>
+    .camera-container {
+        text-align: center;
+        padding: 20px;
+    }
+    
+    #video-stream {
+        max-width: 800px;
+        width: 100%;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        background: #000;
+    }
+    
+    .stats-panel {
+        margin-top: 20px;
+        padding: 15px;
+        background: var(--bg-color);
+        border-radius: 15px;
+        display: inline-block;
+    }
+    
+    .detection-count {
+        font-size: 1.2rem;
+        margin: 10px 0;
+    }
+    
+    .mask-count {
+        color: #4CAF50;
+    }
+    
+    .nomask-count {
+        color: #f44336;
+    }
+    
+    .btn-stop {
+        background: #f44336;
+        margin-top: 20px;
+    }
+    
+    .btn-stop:hover {
+        background: #d32f2f;
+    }
+    
+    .error-message {
+        color: #f44336;
+        padding: 20px;
+        background: rgba(244, 67, 54, 0.1);
+        border-radius: 10px;
+        margin: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="camera-container">
+    <h1>Live Camera Detection</h1>
+    <p>Real-time face mask detection with bounding boxes and confidence scores</p>
+    
+    <img id="video-stream" src="{% url 'video_feed' %}" alt="Video Stream" onerror="handleVideoError()">
+    
+    <div class="stats-panel">
+        <div class="detection-count">
+            Live detections are being recorded in database
+        </div>
+    </div>
+    
+    <br>
+    <button onclick="window.location.href='{% url 'home' %}'" class="btn btn-stop">
+        Stop Camera & Return Home
+    </button>
+</div>
+
+<script>
+    function handleVideoError() {
+        const videoElement = document.getElementById('video-stream');
+        videoElement.style.display = 'none';
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'error-message';
+        errorDiv.innerHTML = `
+            <h3>⚠️ Camera Error</h3>
+            <p>Unable to access camera. Please check:</p>
+            <ul style="text-align: left;">
+                <li>Camera is connected and not in use by another application</li>
+                <li>You have granted camera permissions to this website</li>
+                <li>OpenCV can access your camera (check if camera works in other apps)</li>
+            </ul>
+            <button onclick="location.reload()" class="btn">Retry</button>
+        `;
+        document.querySelector('.camera-container').insertBefore(errorDiv, videoElement);
+    }
+    
+    // Optional: Add JavaScript to update stats periodically
+    setInterval(function() {
+        fetch('/get_detection_stats/')
+            .then(response => response.json())
+            .then(data => {
+                console.log('Total detections:', data.total);
+            })
+            .catch(err => console.error('Stats error:', err));
+    }, 5000);
+</script>
+{% endblock %}
